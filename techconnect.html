@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>TechConnect — Premium Laptops</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080C14; --surface:#0F1523; --card:#1A2235; --card2:#1F2A40;
+  --border:rgba(255,255,255,0.07); --border2:rgba(0,212,255,0.15);
+  --cyan:#00D4FF; --cyan-dim:rgba(0,212,255,0.12); --cyan-glow:rgba(0,212,255,0.25);
+  --orange:#FF6B35; --orange-dim:rgba(255,107,53,0.12);
+  --green:#22C55E; --yellow:#FFB800; --red:#EF4444;
+  --white:#F0F6FF; --muted:#6B7A99; --muted2:#A0AEC0;
+  --font-tech:'Orbitron',monospace; --font-head:'Space Grotesk',system-ui,sans-serif;
+  --font-body:'Inter',system-ui,sans-serif;
+  --r:12px; --r2:18px; --r3:24px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--font-body);background:var(--bg);color:var(--white);min-height:100vh;overflow-x:hidden;}
+::selection{background:var(--cyan-dim);color:var(--cyan);}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--cyan-dim);border-radius:4px;}
+
+/* CANVAS */
+#fall-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.35;}
+
+/* BOOT */
+#boot{
+  position:fixed;inset:0;z-index:9999;background:#000;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;
+  transition:opacity 0.8s ease,visibility 0.8s ease;
+}
+#boot.off{opacity:0;visibility:hidden;pointer-events:none;}
+#boot::before{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,0.015) 2px,rgba(255,255,255,0.015) 4px);
+  pointer-events:none;animation:scanlines 8s linear infinite;
+}
+@keyframes scanlines{from{background-position:0 0;}to{background-position:0 400px;}}
+#boot::after{
+  content:'';position:absolute;left:0;right:0;height:3px;top:0;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  animation:sweep 1.2s ease-out 0.3s forwards;opacity:0;
+}
+@keyframes sweep{0%{top:0;opacity:1;}100%{top:100%;opacity:0;}}
+.boot-logo{
+  font-family:var(--font-tech);font-size:clamp(28px,8vw,52px);font-weight:900;
+  letter-spacing:0.12em;color:var(--cyan);
+  text-shadow:0 0 40px rgba(0,212,255,0.6),0 0 80px rgba(0,212,255,0.3);
+  overflow:hidden;white-space:nowrap;border-right:3px solid var(--cyan);width:0;
+  animation:type-in 1.4s steps(12,end) 0.6s forwards,cursor-blink 0.7s step-end 0.6s 4,remove-cursor 0.1s linear 3.5s forwards;
+}
+@keyframes type-in{from{width:0;}to{width:14ch;}}
+@keyframes cursor-blink{50%{border-color:transparent;}}
+@keyframes remove-cursor{to{border-color:transparent;}}
+.boot-sub{
+  font-family:var(--font-body);font-size:12px;letter-spacing:0.25em;text-transform:uppercase;
+  color:var(--muted);opacity:0;animation:fade-sub 0.5s ease 2.2s forwards;
+}
+@keyframes fade-sub{to{opacity:1;}}
+.boot-bar-track{
+  width:180px;height:2px;background:rgba(255,255,255,0.06);border-radius:2px;
+  overflow:hidden;opacity:0;animation:fade-sub 0.3s ease 2.4s forwards;
+}
+.boot-bar-fill{
+  height:100%;background:linear-gradient(90deg,var(--cyan),rgba(0,212,255,0.4));
+  border-radius:2px;width:0%;animation:boot-load 1s cubic-bezier(0.4,0,0.2,1) 2.5s forwards;
+}
+@keyframes boot-load{0%{width:0%;}60%{width:72%;}100%{width:100%;}}
+.boot-status{
+  font-size:10px;letter-spacing:0.15em;text-transform:uppercase;
+  color:rgba(0,212,255,0.4);opacity:0;animation:fade-sub 0.3s ease 2.4s forwards;
+}
+
+/* LAYOUT */
+#app{position:relative;z-index:1;}
+
+/* NAV */
+nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(8,12,20,0.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--border);padding:0 20px;height:58px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.nav-logo{font-family:var(--font-tech);font-size:16px;font-weight:700;letter-spacing:0.1em;color:var(--cyan);text-shadow:0 0 20px rgba(0,212,255,0.4);}
+.nav-logo span{color:var(--white);}
+.nav-actions{display:flex;align-items:center;gap:10px;}
+.nav-icon-btn{
+  width:36px;height:36px;border-radius:var(--r);background:var(--surface);
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:all 0.15s;font-size:16px;text-decoration:none;
+}
+.nav-icon-btn:hover{border-color:var(--cyan);background:var(--cyan-dim);}
+
+/* HERO */
+.hero{padding:52px 20px 40px;text-align:center;position:relative;}
+.hero::before{
+  content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:500px;height:300px;
+  background:radial-gradient(ellipse at center top,rgba(0,212,255,0.1) 0%,transparent 70%);
+  pointer-events:none;
+}
+.hero-eyebrow{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.22em;color:var(--cyan);margin-bottom:14px;}
+.hero-title{
+  font-family:var(--font-head);font-size:clamp(30px,8vw,52px);font-weight:700;
+  line-height:1.05;letter-spacing:-0.03em;margin-bottom:14px;
+}
+.hero-title .accent{
+  background:linear-gradient(135deg,var(--cyan),rgba(0,212,255,0.6));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-sub{font-size:15px;color:var(--muted2);line-height:1.7;max-width:360px;margin:0 auto 28px;}
+.hero-stats{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;}
+.hero-stat .num{font-family:var(--font-head);font-size:22px;font-weight:700;color:var(--white);display:block;}
+.hero-stat .lbl{font-size:10px;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);}
+
+/* SEARCH */
+.search-wrap{padding:0 16px 28px;max-width:600px;margin:0 auto;}
+.search-box{
+  display:flex;align-items:center;gap:12px;background:var(--surface);
+  border:1.5px solid var(--border);border-radius:var(--r2);padding:13px 18px;
+  transition:border-color 0.2s,box-shadow 0.2s;
+}
+.search-box:focus-within{border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-dim);}
+.search-icon{color:var(--muted);font-size:16px;flex-shrink:0;}
+.search-input{flex:1;background:none;border:none;outline:none;font-family:var(--font-body);font-size:15px;color:var(--white);}
+.search-input::placeholder{color:var(--muted);}
+.search-clear{background:none;border:none;cursor:pointer;color:var(--muted);font-size:16px;padding:0;transition:color 0.15s;display:none;}
+.search-clear.visible{display:block;}
+.search-clear:hover{color:var(--white);}
+
+/* SEC LABEL */
+.sec-label{padding:0 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;max-width:760px;margin-left:auto;margin-right:auto;}
+.sec-label h2{font-family:var(--font-head);font-size:18px;font-weight:700;letter-spacing:-0.02em;}
+.sec-pill{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;background:var(--cyan-dim);border:1px solid var(--border2);color:var(--cyan);padding:3px 10px;border-radius:20px;}
+
+/* PRODUCT GRID */
+.products-section{padding:0 12px 40px;}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;max-width:760px;margin:0 auto;}
+.product-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;transition:border-color 0.2s,transform 0.2s,box-shadow 0.2s;position:relative;}
+.product-card:hover{border-color:rgba(0,212,255,0.3);transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,0.5);}
+.product-card.selected-compare{border-color:var(--orange);box-shadow:0 0 0 2px var(--orange-dim);}
+.card-img{width:100%;height:clamp(140px,30vw,180px);background:var(--surface);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border-bottom:1px solid var(--border);}
+.card-img::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,var(--card) 100%);opacity:0;transition:opacity 0.3s;}
+.product-card:hover .card-img::after{opacity:1;}
+
+/* CSS Laptop icon */
+.laptop-icon{position:relative;width:clamp(80px,18vw,110px);}
+.li-screen{width:100%;padding-top:63%;background:linear-gradient(135deg,#0a1628,#0d1f3c);border-radius:6px 6px 0 0;border:2px solid rgba(0,212,255,0.25);position:relative;overflow:hidden;}
+.li-screen::before{content:'';position:absolute;inset:6px;background:linear-gradient(135deg,var(--cyan-dim),rgba(0,212,255,0.05));border-radius:3px;}
+.li-screen::after{content:'';position:absolute;top:6px;left:6px;right:6px;height:3px;background:rgba(0,212,255,0.15);border-radius:2px;}
+.li-brand{position:absolute;bottom:20%;left:50%;transform:translateX(-50%);font-family:var(--font-tech);font-size:7px;font-weight:700;color:rgba(0,212,255,0.5);letter-spacing:0.1em;z-index:1;}
+.li-base{width:110%;height:7px;margin-left:-5%;background:linear-gradient(180deg,#1a2235,#0f1523);border-radius:0 0 4px 4px;border:1px solid rgba(255,255,255,0.08);border-top:none;}
+.li-keyboard{width:80%;margin:2px auto 0;height:3px;background:rgba(255,255,255,0.05);border-radius:0 0 3px 3px;}
+
+/* Card body */
+.card-body{padding:16px;}
+.card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;gap:8px;}
+.card-name{font-family:var(--font-head);font-size:15px;font-weight:700;letter-spacing:-0.01em;line-height:1.3;}
+.condition-badge{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;padding:3px 8px;border-radius:20px;white-space:nowrap;flex-shrink:0;margin-top:2px;}
+.cond-new{background:rgba(34,197,94,0.12);color:var(--green);border:1px solid rgba(34,197,94,0.25);}
+.cond-like-new{background:rgba(0,212,255,0.1);color:var(--cyan);border:1px solid rgba(0,212,255,0.2);}
+.cond-good{background:rgba(255,184,0,0.1);color:var(--yellow);border:1px solid rgba(255,184,0,0.2);}
+.cond-fair{background:var(--orange-dim);color:var(--orange);border:1px solid rgba(255,107,53,0.2);}
+.card-specs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px;}
+.spec-tag{font-size:10px;font-weight:500;background:var(--surface);border:1px solid var(--border);color:var(--muted2);padding:3px 8px;border-radius:6px;letter-spacing:0.03em;}
+.card-price{display:flex;align-items:baseline;gap:6px;margin-bottom:14px;}
+.price-amount{font-family:var(--font-head);font-size:22px;font-weight:700;color:var(--white);letter-spacing:-0.02em;}
+.price-label{font-size:11px;color:var(--muted);}
+.card-footer{display:flex;gap:8px;}
+.btn-order{
+  flex:1;padding:11px 14px;background:var(--orange);color:#fff;
+  font-family:var(--font-head);font-size:13px;font-weight:700;
+  border:none;border-radius:var(--r);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  transition:background 0.15s,transform 0.1s;
+}
+.btn-order:hover{background:#ff7a47;}
+.btn-order:active{transform:scale(0.97);}
+.btn-compare{
+  width:40px;height:40px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:16px;transition:all 0.15s;flex-shrink:0;
+}
+.btn-compare:hover{border-color:var(--orange);background:var(--orange-dim);}
+.btn-compare.selected{background:var(--orange-dim);border-color:var(--orange);}
+.no-results{text-align:center;padding:48px 20px;color:var(--muted);grid-column:1/-1;}
+.no-results .icon{font-size:40px;margin-bottom:12px;display:block;}
+.no-results h3{font-family:var(--font-head);font-size:16px;color:var(--muted2);margin-bottom:6px;}
+
+/* COMPARE */
+.compare-section{padding:0 12px 40px;max-width:760px;margin:0 auto;}
+.compare-picker{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:20px;margin-bottom:16px;}
+.compare-picker p{font-size:13px;color:var(--muted2);line-height:1.6;margin-bottom:16px;}
+.compare-slots{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.compare-slot{
+  background:var(--card);border:1.5px dashed var(--border);border-radius:var(--r);
+  padding:16px;text-align:center;min-height:72px;display:flex;align-items:center;
+  justify-content:center;flex-direction:column;gap:6px;transition:border-color 0.2s;
+}
+.compare-slot.filled{border-style:solid;border-color:var(--orange);background:var(--orange-dim);}
+.slot-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;}
+.slot-name{font-size:13px;font-weight:600;color:var(--white);line-height:1.3;}
+.btn-compare-now{
+  width:100%;padding:13px;background:linear-gradient(135deg,var(--cyan),rgba(0,212,255,0.7));
+  color:#000;font-family:var(--font-head);font-size:14px;font-weight:700;
+  border:none;border-radius:var(--r);cursor:pointer;transition:opacity 0.15s,transform 0.1s;margin-top:14px;
+}
+.btn-compare-now:hover{opacity:0.9;}
+.btn-compare-now:active{transform:scale(0.98);}
+.btn-compare-now:disabled{opacity:0.35;cursor:not-allowed;transform:none;}
+.compare-table-wrap{display:none;background:var(--card);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;}
+.compare-table-wrap.visible{display:block;}
+.compare-table{width:100%;border-collapse:collapse;}
+.compare-table th{background:var(--surface);padding:14px 16px;text-align:left;font-family:var(--font-head);font-size:13px;font-weight:700;color:var(--muted2);border-bottom:1px solid var(--border);}
+.compare-table th.highlight{color:var(--cyan);}
+.compare-table td{padding:12px 16px;font-size:13px;color:var(--white);border-bottom:1px solid rgba(255,255,255,0.04);vertical-align:top;}
+.compare-table td.row-label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:0.08em;font-weight:600;width:90px;}
+.compare-table tr:last-child td{border-bottom:none;}
+.compare-table tr:nth-child(even) td{background:rgba(255,255,255,0.015);}
+.winner{color:var(--green);font-weight:700;}
+
+/* AI */
+.ai-section{padding:0 12px 40px;max-width:760px;margin:0 auto;}
+.ai-widget{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r2);overflow:hidden;position:relative;}
+.ai-header{background:linear-gradient(90deg,rgba(0,212,255,0.08),transparent);border-bottom:1px solid var(--border2);padding:16px 20px;display:flex;align-items:center;gap:12px;}
+.ai-avatar{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--cyan),rgba(0,212,255,0.4));display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;box-shadow:0 0 20px rgba(0,212,255,0.3);}
+.ai-name{font-family:var(--font-head);font-size:15px;font-weight:700;color:var(--white);}
+.ai-status{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--green);font-weight:600;text-transform:uppercase;letter-spacing:0.1em;margin-top:2px;}
+.ai-dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse-dot 2s ease infinite;}
+@keyframes pulse-dot{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.ai-chat{padding:20px;display:flex;flex-direction:column;gap:12px;min-height:220px;max-height:320px;overflow-y:auto;}
+.ai-msg{max-width:88%;padding:12px 14px;border-radius:14px;font-size:13px;line-height:1.6;}
+.ai-msg.bot{background:var(--card2);border:1px solid var(--border);color:var(--white);align-self:flex-start;border-bottom-left-radius:4px;}
+.ai-msg.user{background:var(--cyan-dim);border:1px solid var(--border2);color:var(--cyan);align-self:flex-end;border-bottom-right-radius:4px;}
+.ai-msg .msg-time{font-size:9px;color:var(--muted);margin-top:4px;display:block;}
+.typing-indicator{display:flex;align-items:center;gap:4px;padding:12px 14px;background:var(--card2);border:1px solid var(--border);border-radius:14px 14px 14px 4px;align-self:flex-start;width:56px;}
+.typing-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:bounce 1.2s ease-in-out infinite;}
+.typing-dot:nth-child(2){animation-delay:0.2s;}
+.typing-dot:nth-child(3){animation-delay:0.4s;}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-6px);}}
+.ai-input-row{padding:14px 20px 20px;display:flex;gap:8px;border-top:1px solid var(--border);}
+.ai-input{flex:1;background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);padding:11px 14px;font-family:var(--font-body);font-size:13px;color:var(--white);transition:border-color 0.2s;}
+.ai-input:focus{outline:none;border-color:var(--cyan);}
+.ai-input::placeholder{color:var(--muted);}
+.ai-send{width:42px;height:42px;background:var(--cyan);border:none;border-radius:var(--r);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;color:#000;font-weight:700;transition:all 0.15s;flex-shrink:0;}
+.ai-send:hover{background:#1de0ff;}
+.ai-send:active{transform:scale(0.95);}
+.ai-quick{padding:0 20px 14px;display:flex;gap:8px;flex-wrap:wrap;}
+.quick-btn{font-size:11px;font-weight:500;background:var(--card);border:1px solid var(--border);color:var(--muted2);padding:5px 11px;border-radius:20px;cursor:pointer;transition:all 0.15s;}
+.quick-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:28px 20px 40px;text-align:center;}
+.footer-logo{font-family:var(--font-tech);font-size:16px;font-weight:700;letter-spacing:0.1em;color:var(--cyan);margin-bottom:8px;}
+.footer-logo span{color:var(--white);}
+.footer-sub{font-size:12px;color:var(--muted);margin-bottom:20px;}
+.footer-wa{display:inline-flex;align-items:center;gap:8px;background:#25D366;color:#000;font-family:var(--font-head);font-size:13px;font-weight:700;padding:10px 20px;border-radius:var(--r);text-decoration:none;transition:opacity 0.15s;}
+.footer-wa:hover{opacity:0.9;}
+.footer-copy{font-size:11px;color:var(--muted);margin-top:20px;}
+
+/* TOAST */
+.toast-area{position:fixed;bottom:24px;right:16px;z-index:500;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast{background:var(--card);border:1px solid var(--border2);border-radius:var(--r);padding:12px 16px;font-size:13px;font-weight:600;color:var(--white);display:flex;align-items:center;gap:8px;box-shadow:0 8px 32px rgba(0,0,0,0.5);animation:toast-in 0.3s ease;max-width:280px;pointer-events:auto;}
+@keyframes toast-in{from{transform:translateX(110%);opacity:0;}to{transform:translateX(0);opacity:1;}}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity 0.55s ease,transform 0.55s ease;}
+.reveal.visible{opacity:1;transform:none;}
+
+@media(max-width:480px){
+  .product-grid{grid-template-columns:1fr;}
+  .compare-slots{grid-template-columns:1fr;}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+</style>
+</head>
+<body>
+
+<canvas id="fall-canvas"></canvas>
+
+<!-- BOOT -->
+<div id="boot" role="status" aria-label="Loading TechConnect">
+  <div class="boot-logo">TechConnect</div>
+  <div class="boot-sub">Premium Laptop Store</div>
+  <div class="boot-bar-track"><div class="boot-bar-fill"></div></div>
+  <div class="boot-status">Initialising system…</div>
+</div>
+
+<div id="app">
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">Tech<span>Connect</span></div>
+    <div class="nav-actions">
+      <button class="nav-icon-btn" onclick="document.getElementById('ai-section').scrollIntoView({behavior:'smooth'})" title="AI Assistant">🤖</button>
+      <a class="nav-icon-btn" id="nav-wa" href="#" target="_blank" rel="noopener" title="WhatsApp">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="#25D366"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+      </a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero reveal">
+    <p class="hero-eyebrow">South Africa's Trusted Laptop Reseller</p>
+    <h1 class="hero-title">Find Your Perfect<br><span class="accent">Laptop Deal.</span></h1>
+    <p class="hero-sub">Premium pre-owned and new laptops at unbeatable prices. Verified condition. Fast WhatsApp ordering.</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><span class="num">50+</span><span class="lbl">Models in Stock</span></div>
+      <div class="hero-stat"><span class="num">100%</span><span class="lbl">Verified</span></div>
+      <div class="hero-stat"><span class="num">24h</span><span class="lbl">Dispatch</span></div>
+    </div>
+  </section>
+
+  <!-- SEARCH -->
+  <div class="search-wrap reveal">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="searchInput" type="text" placeholder="Search by brand, model, specs…" autocomplete="off" oninput="handleSearch(this.value)" aria-label="Search laptops"/>
+      <button class="search-clear" id="searchClear" onclick="clearSearch()" aria-label="Clear">✕</button>
+    </div>
+  </div>
+
+  <!-- PRODUCTS -->
+  <section class="products-section" id="catalog">
+    <div class="sec-label reveal">
+      <h2>Available Stock</h2>
+      <span class="sec-pill" id="stockCount">8 Laptops</span>
+    </div>
+    <div class="product-grid reveal" id="productGrid"></div>
+  </section>
+
+  <!-- COMPARE -->
+  <section class="compare-section reveal" id="compare-section">
+    <div class="sec-label">
+      <h2>Compare Laptops</h2>
+      <span class="sec-pill">Side-by-side</span>
+    </div>
+    <div class="compare-picker">
+      <p>Tap the <strong style="color:var(--orange)">⊕</strong> button on any two laptop cards to add them here for a side-by-side spec comparison.</p>
+      <div class="compare-slots">
+        <div class="compare-slot" id="slot-a">
+          <span class="slot-label">Laptop A</span>
+          <span class="slot-name" id="slot-a-name">— Not selected —</span>
+        </div>
+        <div class="compare-slot" id="slot-b">
+          <span class="slot-label">Laptop B</span>
+          <span class="slot-name" id="slot-b-name">— Not selected —</span>
+        </div>
+      </div>
+      <button class="btn-compare-now" id="compareBtn" onclick="runCompare()" disabled>Compare Now →</button>
+    </div>
+    <div class="compare-table-wrap" id="compareResult">
+      <table class="compare-table" id="compareTable"></table>
+    </div>
+  </section>
+
+  <!-- AI ASSISTANT -->
+  <section class="ai-section reveal" id="ai-section">
+    <div class="sec-label">
+      <h2>AI Assistant</h2>
+      <span class="sec-pill" style="color:var(--green);border-color:rgba(34,197,94,0.3);background:rgba(34,197,94,0.08);">● Live</span>
+    </div>
+    <div class="ai-widget">
+      <div class="ai-header">
+        <div class="ai-avatar">🤖</div>
+        <div>
+          <div class="ai-name">TechBot by TechConnect</div>
+          <div class="ai-status"><span class="ai-dot"></span>Online · Ready to help</div>
+        </div>
+      </div>
+      <div class="ai-chat" id="aiChat">
+        <div class="ai-msg bot">
+          👋 Hey! I'm TechBot — your personal laptop advisor at TechConnect.<br><br>
+          I can help you understand laptop <strong style="color:var(--cyan)">conditions</strong>, compare specs, find the right model for your budget, or explain any technical term.
+          <span class="msg-time">Just now</span>
+        </div>
+        <div class="ai-msg bot">
+          Try asking me something like <em>"What does Like New condition mean?"</em> or <em>"Which laptop is best for students?"</em>
+          <span class="msg-time">Just now</span>
+        </div>
+      </div>
+      <div class="ai-quick">
+        <button class="quick-btn" onclick="askAI('What does Like New condition mean?')">Like New?</button>
+        <button class="quick-btn" onclick="askAI('Which laptop is best for students?')">For students?</button>
+        <button class="quick-btn" onclick="askAI('What is the difference between SSD and HDD?')">SSD vs HDD?</button>
+        <button class="quick-btn" onclick="askAI('How do you verify laptop condition?')">How verified?</button>
+        <button class="quick-btn" onclick="askAI('What RAM do I need for video editing?')">Video editing?</button>
+      </div>
+      <div class="ai-input-row">
+        <input class="ai-input" id="aiInput" type="text" placeholder="Ask me anything about laptops…" onkeydown="if(event.key==='Enter')sendAI()" aria-label="Ask AI assistant"/>
+        <button class="ai-send" onclick="sendAI()" aria-label="Send">→</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="reveal">
+    <div class="footer-logo">Tech<span>Connect</span></div>
+    <div class="footer-sub">Premium Laptops · Verified Condition · Fast Delivery</div>
+    <a class="footer-wa" id="footer-wa" href="#" target="_blank" rel="noopener">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+      Chat on WhatsApp
+    </a>
+    <p class="footer-copy">© 2025 TechConnect · All rights reserved</p>
+  </footer>
+
+</div>
+
+<div class="toast-area" id="toastArea"></div>
+
+<script>
+/* ── CONFIG: change your number here ── */
+const WA = '27XXXXXXXXX'; // e.g. '27821234567' — no + sign, no spaces
+
+/* ── LAPTOP DATA ── */
+const laptops = [
+  { id:1, name:'Dell XPS 15', brand:'Dell', condition:'Like New', condClass:'cond-like-new', price:'R18,999',
+    specs:{CPU:'Intel Core i7-12700H',RAM:'16GB DDR5',Storage:'512GB NVMe SSD',Display:'15.6" FHD OLED',GPU:'NVIDIA RTX 3050 Ti',Battery:'86Wh',Weight:'1.86kg',OS:'Windows 11 Pro'},
+    tags:['i7','16GB','512GB SSD','OLED'] },
+  { id:2, name:'MacBook Pro M2', brand:'Apple', condition:'Like New', condClass:'cond-like-new', price:'R24,500',
+    specs:{CPU:'Apple M2 Pro (12-core)',RAM:'16GB Unified',Storage:'512GB SSD',Display:'14.2" Liquid Retina XDR',GPU:'M2 Pro 19-core GPU',Battery:'70Wh',Weight:'1.97kg',OS:'macOS Ventura'},
+    tags:['M2 Pro','16GB','512GB','Retina'] },
+  { id:3, name:'HP Pavilion 15', brand:'HP', condition:'Good', condClass:'cond-good', price:'R8,500',
+    specs:{CPU:'Intel Core i5-1135G7',RAM:'8GB DDR4',Storage:'256GB SSD',Display:'15.6" FHD IPS',GPU:'Intel Iris Xe',Battery:'41Wh',Weight:'1.75kg',OS:'Windows 11 Home'},
+    tags:['i5','8GB','256GB SSD','FHD'] },
+  { id:4, name:'Lenovo ThinkPad X1', brand:'Lenovo', condition:'Like New', condClass:'cond-like-new', price:'R21,000',
+    specs:{CPU:'Intel Core i7-1185G7',RAM:'16GB LPDDR4x',Storage:'1TB SSD',Display:'14" FHD IPS',GPU:'Intel Iris Xe',Battery:'57Wh',Weight:'1.13kg',OS:'Windows 11 Pro'},
+    tags:['i7','16GB','1TB SSD','Ultra-light'] },
+  { id:5, name:'ASUS ROG Strix G15', brand:'ASUS', condition:'Good', condClass:'cond-good', price:'R19,500',
+    specs:{CPU:'AMD Ryzen 9 6900HX',RAM:'16GB DDR5',Storage:'512GB SSD',Display:'15.6" FHD 300Hz',GPU:'NVIDIA RTX 3070 Ti',Battery:'90Wh',Weight:'2.3kg',OS:'Windows 11 Home'},
+    tags:['Ryzen 9','16GB','RTX 3070 Ti','300Hz'] },
+  { id:6, name:'Acer Swift 3', brand:'Acer', condition:'New', condClass:'cond-new', price:'R11,200',
+    specs:{CPU:'AMD Ryzen 5 5600U',RAM:'8GB LPDDR4x',Storage:'512GB SSD',Display:'14" FHD IPS',GPU:'AMD Radeon',Battery:'56Wh',Weight:'1.19kg',OS:'Windows 11 Home'},
+    tags:['Ryzen 5','8GB','512GB','Slim'] },
+  { id:7, name:'Microsoft Surface Pro 9', brand:'Microsoft', condition:'Like New', condClass:'cond-like-new', price:'R22,000',
+    specs:{CPU:'Intel Core i5-1235U',RAM:'16GB LPDDR5',Storage:'256GB SSD',Display:'13" PixelSense 120Hz',GPU:'Intel Iris Xe',Battery:'47Wh',Weight:'0.88kg',OS:'Windows 11 Pro'},
+    tags:['2-in-1','i5','16GB','Touch'] },
+  { id:8, name:'HP EliteBook 840 G8', brand:'HP', condition:'Good', condClass:'cond-good', price:'R13,500',
+    specs:{CPU:'Intel Core i5-1145G7',RAM:'16GB DDR4',Storage:'512GB SSD',Display:'14" FHD IPS',GPU:'Intel Iris Xe',Battery:'53Wh',Weight:'1.38kg',OS:'Windows 11 Pro'},
+    tags:['Business','i5','16GB','MIL-SPEC'] }
+];
+
+/* ── STATE ── */
+let compareA = null, compareB = null;
+let filteredLaptops = [...laptops];
+
+/* ── SET WA LINKS ── */
+function setWALinks() {
+  const msg = encodeURIComponent("Hi TechConnect! I'd like to browse your laptop stock.");
+  const url = `https://wa.me/${WA}?text=${msg}`;
+  document.getElementById('nav-wa').href = url;
+  document.getElementById('footer-wa').href = url;
+}
+setWALinks();
+
+/* ── FALLING LAPTOP CANVAS ── */
+(function initCanvas() {
+  const canvas = document.getElementById('fall-canvas');
+  const ctx = canvas.getContext('2d');
+  const COUNT = 12;
+  let items = [];
+
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function makeItem(scatter) {
+    return {
+      x: Math.random() * window.innerWidth,
+      y: scatter ? Math.random() * window.innerHeight : -80,
+      speed: 0.3 + Math.random() * 0.55,
+      scale: 0.5 + Math.random() * 0.8,
+      angle: (Math.random() - 0.5) * 0.35,
+      opacity: 0.06 + Math.random() * 0.18,
+      drift: (Math.random() - 0.5) * 0.18,
+    };
+  }
+  for (let i = 0; i < COUNT; i++) items.push(makeItem(true));
+
+  function drawLaptop(x, y, scale, angle, opacity) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.globalAlpha = opacity;
+    const w = 60 * scale, sh = 38 * scale, bh = 5 * scale;
+    // Screen
+    ctx.beginPath();
+    ctx.roundRect(-w/2, -sh - bh, w, sh, 4 * scale);
+    ctx.strokeStyle = 'rgba(0,212,255,0.55)';
+    ctx.lineWidth = 1.5 * scale;
+    ctx.stroke();
+    const g = ctx.createLinearGradient(-w/2, -sh-bh, w/2, -bh);
+    g.addColorStop(0, 'rgba(0,212,255,0.08)');
+    g.addColorStop(1, 'rgba(0,212,255,0.02)');
+    ctx.fillStyle = g; ctx.fill();
+    // Top edge highlight
+    ctx.beginPath();
+    ctx.moveTo(-w/2 + 6*scale, -sh - bh + 4*scale);
+    ctx.lineTo( w/2 - 6*scale, -sh - bh + 4*scale);
+    ctx.strokeStyle = 'rgba(0,212,255,0.25)';
+    ctx.lineWidth = 0.8 * scale; ctx.stroke();
+    // Base
+    ctx.beginPath();
+    ctx.roundRect(-w/2 - 4*scale, -bh, w + 8*scale, bh, 2*scale);
+    ctx.strokeStyle = 'rgba(0,212,255,0.35)';
+    ctx.lineWidth = 1 * scale; ctx.stroke();
+    ctx.fillStyle = 'rgba(0,20,40,0.4)'; ctx.fill();
+    // Keyboard lines
+    for (let r = 0; r < 3; r++) {
+      ctx.beginPath();
+      ctx.moveTo(-w/2 + 4*scale, -bh + 1*scale + r * 1.2*scale);
+      ctx.lineTo( w/2 - 4*scale, -bh + 1*scale + r * 1.2*scale);
+      ctx.strokeStyle = 'rgba(0,212,255,0.1)';
+      ctx.lineWidth = 0.5 * scale; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    items.forEach(it => {
+      drawLaptop(it.x, it.y, it.scale, it.angle, it.opacity);
+      it.y += it.speed; it.x += it.drift; it.angle += 0.0004;
+      if (it.y > canvas.height + 100) Object.assign(it, makeItem(false));
+    });
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+/* ── BOOT ── */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('boot').classList.add('off');
+    setTimeout(initReveal, 400);
+  }, 3800);
+});
+
+/* ── SCROLL REVEAL ── */
+function initReveal() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+}
+
+/* ── RENDER PRODUCTS ── */
+function renderProducts(list) {
+  const grid = document.getElementById('productGrid');
+  document.getElementById('stockCount').textContent = `${list.length} Laptop${list.length !== 1 ? 's' : ''}`;
+  if (!list.length) {
+    grid.innerHTML = '<div class="no-results"><span class="icon">🔍</span><h3>No laptops found</h3><p>Try a different search term</p></div>';
+    return;
+  }
+  grid.innerHTML = list.map(l => {
+    const sel = compareA?.id === l.id || compareB?.id === l.id;
+    return `
+    <div class="product-card${sel ? ' selected-compare' : ''}" id="card-${l.id}">
+      <div class="card-img">
+        <div class="laptop-icon">
+          <div class="li-screen"><span class="li-brand">${l.brand.toUpperCase()}</span></div>
+          <div class="li-base"></div>
+          <div class="li-keyboard"></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-header">
+          <div class="card-name">${l.name}</div>
+          <span class="condition-badge ${l.condClass}">${l.condition}</span>
+        </div>
+        <div class="card-specs">${l.tags.map(t => `<span class="spec-tag">${t}</span>`).join('')}</div>
+        <div class="card-price">
+          <span class="price-amount">${l.price}</span>
+          <span class="price-label">asking price</span>
+        </div>
+        <div class="card-footer">
+          <button class="btn-order" onclick="orderLaptop(${l.id})">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+            Order via WhatsApp
+          </button>
+          <button class="btn-compare${sel ? ' selected' : ''}" onclick="toggleCompare(${l.id})" title="${sel ? 'Remove' : 'Add to compare'}">${sel ? '✓' : '⊕'}</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+renderProducts(laptops);
+
+/* ── SEARCH ── */
+function handleSearch(val) {
+  const q = val.toLowerCase().trim();
+  document.getElementById('searchClear').classList.toggle('visible', q.length > 0);
+  filteredLaptops = q ? laptops.filter(l =>
+    l.name.toLowerCase().includes(q) || l.brand.toLowerCase().includes(q) ||
+    l.condition.toLowerCase().includes(q) ||
+    l.tags.some(t => t.toLowerCase().includes(q)) ||
+    Object.values(l.specs).some(v => v.toLowerCase().includes(q))
+  ) : [...laptops];
+  renderProducts(filteredLaptops);
+}
+function clearSearch() {
+  const inp = document.getElementById('searchInput');
+  inp.value = ''; handleSearch(''); inp.focus();
+}
+
+/* ── ORDER ── */
+function orderLaptop(id) {
+  const l = laptops.find(x => x.id === id);
+  if (!l) return;
+  const msg = encodeURIComponent(
+    `🖥️ *TechConnect Order Enquiry*\n\n` +
+    `*Laptop:* ${l.name}\n*Condition:* ${l.condition}\n*Price:* ${l.price}\n*Specs:*\n` +
+    Object.entries(l.specs).map(([k,v]) => `  • ${k}: ${v}`).join('\n') +
+    `\n\nPlease confirm availability and assist with payment/delivery. Thank you!`
+  );
+  window.open(`https://wa.me/${WA}?text=${msg}`, '_blank');
+  toast(`✅ Opening WhatsApp for ${l.name}…`);
+}
+
+/* ── COMPARE ── */
+function toggleCompare(id) {
+  const l = laptops.find(x => x.id === id);
+  if (!l) return;
+  if (compareA?.id === id) { compareA = null; updateCompareUI(); renderProducts(filteredLaptops); return; }
+  if (compareB?.id === id) { compareB = null; updateCompareUI(); renderProducts(filteredLaptops); return; }
+  if (!compareA) compareA = l;
+  else if (!compareB) compareB = l;
+  else { toast('⚠️ Remove one laptop from compare first.'); return; }
+  updateCompareUI();
+  renderProducts(filteredLaptops);
+  document.getElementById('compare-section').scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+function updateCompareUI() {
+  const slotA = document.getElementById('slot-a');
+  const slotB = document.getElementById('slot-b');
+  if (compareA) { slotA.classList.add('filled'); document.getElementById('slot-a-name').textContent = compareA.name; }
+  else { slotA.classList.remove('filled'); document.getElementById('slot-a-name').textContent = '— Not selected —'; }
+  if (compareB) { slotB.classList.add('filled'); document.getElementById('slot-b-name').textContent = compareB.name; }
+  else { slotB.classList.remove('filled'); document.getElementById('slot-b-name').textContent = '— Not selected —'; }
+  document.getElementById('compareBtn').disabled = !(compareA && compareB);
+  document.getElementById('compareResult').classList.remove('visible');
+}
+
+function runCompare() {
+  if (!compareA || !compareB) return;
+  const rows = [
+    ['Condition', compareA.condition, compareB.condition, null],
+    ['Price', compareA.price, compareB.price, null],
+    ['CPU', compareA.specs.CPU, compareB.specs.CPU, null],
+    ['RAM', compareA.specs.RAM, compareB.specs.RAM, 'up'],
+    ['Storage', compareA.specs.Storage, compareB.specs.Storage, 'up'],
+    ['Display', compareA.specs.Display, compareB.specs.Display, null],
+    ['GPU', compareA.specs.GPU, compareB.specs.GPU, null],
+    ['Battery', compareA.specs.Battery, compareB.specs.Battery, 'up'],
+    ['Weight', compareA.specs.Weight, compareB.specs.Weight, 'down'],
+    ['OS', compareA.specs.OS, compareB.specs.OS, null],
+  ];
+  function num(s) { const m = s.match(/[\d.]+/); return m ? parseFloat(m[0]) : 0; }
+  function winner(type, a, b) {
+    if (!type) return [false, false];
+    const na = num(a), nb = num(b);
+    return type === 'down' ? [na < nb, nb < na] : [na > nb, nb > na];
+  }
+  let html = `<tr><th>Spec</th><th class="highlight">${compareA.name}</th><th class="highlight">${compareB.name}</th></tr>`;
+  rows.forEach(([lbl, va, vb, type]) => {
+    const [wa, wb] = winner(type, va, vb);
+    html += `<tr><td class="row-label">${lbl}</td><td class="${wa?'winner':''}">${wa?'🏆 ':''}${va}</td><td class="${wb?'winner':''}">${wb?'🏆 ':''}${vb}</td></tr>`;
+  });
+  document.getElementById('compareTable').innerHTML = html;
+  const res = document.getElementById('compareResult');
+  res.classList.add('visible');
+  res.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  toast('📊 Comparison ready!');
+}
+
+/* ── AI ASSISTANT ── */
+const AI_KB = {
+  'like new': '**Like New** means the laptop shows zero visible signs of use — no scratches, worn keys, or marks. Battery health is typically above 90%. It functions exactly like a brand-new unit.',
+  'good': '**Good** condition means fully functional with minor cosmetic signs of normal use — light surface marks or small scuffs. Battery health is usually 75–90%. Excellent value for money.',
+  'fair': '**Fair** condition means the laptop works perfectly but has more visible cosmetic wear. All hardware is verified. Best for buyers who prioritise function over appearance.',
+  'new': '**New** condition means the laptop is factory sealed or opened-box with zero usage. Full manufacturer warranty applies.',
+  'student': 'For students I recommend:\n• **Acer Swift 3** — budget-friendly, fast SSD, slim and light\n• **HP EliteBook 840** — long battery, professional build\n• **Dell XPS 15** — for design or coding students\n\nKey needs: 8GB+ RAM, SSD storage, 6+ hour battery, under 2kg weight.',
+  'gaming': 'For gaming you need:\n• **ASUS ROG Strix G15** — RTX 3070 Ti, 300Hz display — our top gaming pick\n• A dedicated NVIDIA RTX GPU\n• At least 16GB RAM\n• 144Hz+ display for smooth gameplay',
+  'ssd': '**SSD** is much faster than HDD — boots Windows in under 15 seconds, opens apps instantly, and is completely silent. **HDD** is slower but cheaper for bulk storage. All TechConnect laptops come with SSD for the best experience.',
+  'ram': '**RAM** affects how many apps you can run at once:\n• **8GB** — web, documents, light use\n• **16GB** — programming, Photoshop, multitasking\n• **32GB+** — video editing, heavy software\n\nAll our laptops have at least 8GB, most have 16GB.',
+  'verified': 'Every laptop goes through a **10-point check**:\n✅ Screen · Keyboard · Battery health · All ports · Charging · Performance benchmark · Storage health · WiFi/Bluetooth · Speaker/Camera · Cosmetic grading\n\nYou only receive what passes.',
+  'video': 'For **video editing** you need:\n• 16GB+ RAM (32GB preferred)\n• Dedicated GPU (NVIDIA RTX)\n• NVMe SSD (512GB+)\n• Colour-accurate display (IPS or OLED)\n\nOur **Dell XPS 15** (OLED + RTX 3050 Ti) and **MacBook Pro M2** are excellent for this.',
+  'delivery': 'We offer **nationwide delivery** across South Africa. Orders dispatched within 24 hours of payment. Delivery takes 1–3 business days with full tracking.',
+  'warranty': 'All laptops come with a **3-month in-house warranty** covering hardware faults. New units include full manufacturer warranty. Ask us on WhatsApp for extended warranty options.',
+  'macbook': 'The **MacBook Pro M2** is one of our best sellers. The M2 chip beats most Intel i7 laptops in real-world tasks while lasting 10+ hours on battery. Ideal for developers, designers, and creatives.',
+  'compare': 'Use our **Compare feature** on this page! Tap the ⊕ button on any two laptop cards, scroll to the Compare section, then tap **Compare Now** for a full side-by-side spec breakdown with winners highlighted. 🏆',
+  'price': 'Our laptops start from **R8,500** up to **R24,500**. We have options for every budget. Message us on WhatsApp and we\'ll help you find the perfect fit. 💪',
+  'contact': 'Tap any **"Order via WhatsApp"** button on a laptop card, or use the WhatsApp button at the top to chat directly with our team. We respond within minutes during business hours. 📱',
+};
+
+function matchAI(msg) {
+  const q = msg.toLowerCase();
+  for (const [key, ans] of Object.entries(AI_KB)) {
+    if (q.includes(key)) return ans;
+  }
+  return `Great question! I don't have a specific answer for that yet, but our team is happy to help. Tap **WhatsApp** to chat directly with a TechConnect specialist. 😊`;
+}
+
+function fmtAI(text) {
+  return text.replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--cyan)">$1</strong>').replace(/\n/g, '<br>');
+}
+
+function addMsg(content, role) {
+  const chat = document.getElementById('aiChat');
+  const time = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+  const div = document.createElement('div');
+  div.className = `ai-msg ${role}`;
+  div.innerHTML = `${fmtAI(content)}<span class="msg-time">${time}</span>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function showTyping() {
+  const chat = document.getElementById('aiChat');
+  const d = document.createElement('div');
+  d.className = 'typing-indicator'; d.id = 'typing';
+  d.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+}
+function hideTyping() { document.getElementById('typing')?.remove(); }
+
+function askAI(q) { sendAI(q); }
+function sendAI(prefill) {
+  const input = document.getElementById('aiInput');
+  const msg = (prefill || input.value).trim();
+  if (!msg) return;
+  addMsg(msg, 'user'); input.value = '';
+  showTyping();
+  setTimeout(() => { hideTyping(); addMsg(matchAI(msg), 'bot'); }, 700 + Math.random() * 600);
+}
+
+/* ── TOAST ── */
+function toast(msg) {
+  const area = document.getElementById('toastArea');
+  const el = document.createElement('div');
+  el.className = 'toast'; el.textContent = msg;
+  area.appendChild(el);
+  setTimeout(() => {
+    el.style.transition = 'opacity 0.3s,transform 0.3s';
+    el.style.opacity = '0'; el.style.transform = 'translateX(110%)';
+    setTimeout(() => el.remove(), 400);
+  }, 3000);
+}
+</script>
+</body>
+</html>
